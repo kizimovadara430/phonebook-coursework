@@ -1,0 +1,33 @@
+name: PhoneBook
+on:
+  push:
+    branches: [task2]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: local_ci_only
+          POSTGRES_DB: phonebook_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      PGDATABASE: phonebook_ci
+      PGPASSWORD: local_ci_only
+      PGUSER: postgres
+      PGHOST: 127.0.0.1
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y qt6-base-dev libqt6sql6-psql
+      - run: cmake -S . -B build && cmake --build build -j 2
+      - run: ctest --test-dir build --output-on-failure
+      - run: QT_QPA_PLATFORM=offscreen timeout 15s ./build/phone_gui --smoke
+      - run: ./build/pg_check
