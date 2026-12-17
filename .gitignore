@@ -1,0 +1,6 @@
+build*/
+*.user*
+*.db
+*.tmp
+.vs/
+config.ini
